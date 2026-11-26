@@ -65,7 +65,7 @@ done
 
 cp "$PUBKEY" "$OUT/"
 cat > "$OUT/strongswan.repo" <<EOF
-[strongswan-el9]
+[strongswan]
 name=strongSwan for EL9 - \$basearch
 baseurl=$BASEURL/el9/\$basearch/
 enabled=1
@@ -73,7 +73,7 @@ gpgcheck=1
 repo_gpgcheck=1
 gpgkey=$BASEURL/$PUBKEY_NAME
 
-[strongswan-el9-source]
+[strongswan-source]
 name=strongSwan for EL9 - Source
 baseurl=$BASEURL/el9/SRPMS/
 enabled=0
