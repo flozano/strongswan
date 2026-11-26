@@ -1,0 +1,8 @@
+* Thu Nov 26 2026 Francisco A. Lozano - 6.1.0-0.1
+- Fedora's epel9 packaging with strongSwan 6.1.0, as in Fedora 43 and 44
+- Fixes CVE-2026-47895 (6.0.7) and CVE-2026-78123, CVE-2026-78124,
+  CVE-2026-78126, CVE-2026-78127, CVE-2026-78129, CVE-2026-78130,
+  CVE-2026-78131, CVE-2026-78132, CVE-2026-78133, CVE-2026-78134,
+  CVE-2026-78135
+- IKEv1 is disabled by default upstream from 6.1.0
+

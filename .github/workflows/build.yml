@@ -1,0 +1,132 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: RPMs (EL9)
+    runs-on: ubuntu-latest
+    container: docker.io/library/almalinux:9
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          . ./release.conf
+          want="v$STRONGSWAN_VERSION-$STRONGSWAN_RELEASE"
+          [ "$GITHUB_REF_NAME" = "$want" ] ||
+            { echo "tag $GITHUB_REF_NAME does not match release.conf ($want)"; exit 1; }
+      - name: strongSwan
+        run: scripts/build-strongswan.sh
+      - name: psk-radius plugin
+        run: scripts/build-plugin.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-el9
+          path: out/
+
+  test:
+    name: Integration test
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rpm-el9
+          path: out/
+      - name: Run
+        run: scripts/test.sh
+
+  sign:
+    name: Sign, and make the dnf repository
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    # The signing key is an environment secret; the environment only allows
+    # v* tags.
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rpm-el9
+          path: out/
+      - name: Sign
+        env:
+          RPM_SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
+        run: |
+          docker run --rm -e RPM_SIGNING_KEY -v "$PWD:/src" docker.io/library/almalinux:9 \
+            bash -c '/src/scripts/sign-rpms.sh /src/out/*.rpm'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm-el9-signed
+          path: out/
+      - name: Download the RPMs of earlier releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir rpms
+          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName'); do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.rpm' --dir rpms --skip-existing
+          done
+          cp out/*.rpm rpms/
+      - name: Make the repository
+        env:
+          RPM_SIGNING_KEY: ${{ secrets.RPM_SIGNING_KEY }}
+        run: |
+          docker run --rm -e RPM_SIGNING_KEY -e GITHUB_REPOSITORY -v "$PWD:/src" \
+            docker.io/library/almalinux:9 /src/scripts/make-repo.sh /src/rpms /src/site \
+            "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rpm-el9-signed
+          path: out/
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: out/*.rpm
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          plugin=$(cd out && ls strongswan-psk-radius-[0-9]*.x86_64.rpm | sed 's/\.x86_64\.rpm$//')
+          gh release create "$GITHUB_REF_NAME" out/*.rpm \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
+            --notes "$(cat out/STRONGSWAN_BUILT) for EL9, built from Fedora's packaging, and $plugin built against it. Signed with RPM-GPG-KEY-strongswan-psk-radius, and in the dnf repository (see the README)."
+
+  pages:
+    name: Deploy the dnf repository
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
