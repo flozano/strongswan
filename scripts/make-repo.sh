@@ -15,7 +15,7 @@
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
-PUBKEY_NAME=RPM-GPG-KEY-strongswan-el9
+PUBKEY_NAME=RPM-GPG-KEY-strongswan
 PUBKEY="$SRC/$PUBKEY_NAME"
 
 [ $# -eq 3 ] || { echo "usage: $0 RPM-DIR SITE-DIR BASE-URL"; exit 1; }

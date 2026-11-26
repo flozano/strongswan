@@ -11,7 +11,7 @@
 set -euo pipefail
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
-PUBKEY="$SRC/RPM-GPG-KEY-strongswan-el9"
+PUBKEY="$SRC/RPM-GPG-KEY-strongswan"
 
 [ -n "${RPM_SIGNING_KEY:-}" ] || { echo "RPM_SIGNING_KEY is not set"; exit 1; }
 [ $# -gt 0 ] || { echo "usage: $0 file.rpm..."; exit 1; }

@@ -38,16 +38,16 @@ updating a gateway that uses them.
 
 The RPMs and the repository metadata are signed with this key, which is in the
 repository as
-[`RPM-GPG-KEY-strongswan-el9`](RPM-GPG-KEY-strongswan-el9)
+[`RPM-GPG-KEY-strongswan`](RPM-GPG-KEY-strongswan)
 (it is also the psk-radius plugin's release key, hence its user ID
 "strongswan-psk-radius release signing"):
 
     2B91 F35F 9491 3034 0F11  A9E8 0298 6632 30F9 7EEE
 
-Check the fingerprint with `gpg --show-keys RPM-GPG-KEY-strongswan-el9`,
+Check the fingerprint with `gpg --show-keys RPM-GPG-KEY-strongswan`,
 then:
 
-    sudo rpm --import RPM-GPG-KEY-strongswan-el9
+    sudo rpm --import RPM-GPG-KEY-strongswan
     rpm -K strongswan-*.rpm      # digests signatures OK
 
 Each release also has a build provenance attestation, which shows an RPM was
