@@ -114,7 +114,7 @@ jobs:
           plugin=$(cd out && ls strongswan-psk-radius-[0-9]*.x86_64.rpm | sed 's/\.x86_64\.rpm$//')
           gh release create "$GITHUB_REF_NAME" out/*.rpm \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "$(cat out/STRONGSWAN_BUILT) for EL9, built from Fedora's packaging, and $plugin built against it. Signed with RPM-GPG-KEY-strongswan-psk-radius, and in the dnf repository (see the README)."
+            --notes "$(cat out/STRONGSWAN_BUILT) for EL9, built from Fedora's packaging, and $plugin built against it. Signed with RPM-GPG-KEY-strongswan-el9, and in the dnf repository (see the README)."
 
   pages:
     name: Deploy the dnf repository
