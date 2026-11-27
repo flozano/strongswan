@@ -24,16 +24,24 @@ dnf -y -q install epel-release dnf-plugins-core rpm-build git crypto-policies-sc
 dnf config-manager --set-enabled crb
 
 TOP=$(mktemp -d)
-git clone -q https://src.fedoraproject.org/rpms/strongswan.git "$TOP/packaging"
-git -C "$TOP/packaging" checkout -q "$FEDORA_PACKAGING_COMMIT"
+# src.fedoraproject.org sometimes drops a clone halfway; a fresh directory per
+# attempt.
+PKG=
+for i in 1 2 3; do
+	git clone -q https://src.fedoraproject.org/rpms/strongswan.git "$TOP/packaging-$i" &&
+		{ PKG=$TOP/packaging-$i; break; }
+	sleep 15
+done
+[ -n "$PKG" ] || { echo "could not clone Fedora's packaging"; exit 1; }
+git -C "$PKG" checkout -q "$FEDORA_PACKAGING_COMMIT"
 mkdir -p "$TOP/SOURCES" "$TOP/SPECS"
-find "$TOP/packaging" -maxdepth 1 -type f ! -name strongswan.spec ! -name sources \
+find "$PKG" -maxdepth 1 -type f ! -name strongswan.spec ! -name sources \
 	! -name changelog ! -name .gitignore -exec cp {} "$TOP/SOURCES/" \;
 
 SPEC="$TOP/SPECS/strongswan.spec"
 sed -e "s/^Version:[[:space:]].*/Version:        $V/" \
 	-e "s/^Release:[[:space:]].*/Release:        $R%{?dist}/" \
-	"$TOP/packaging/strongswan.spec" |
+	"$PKG/strongswan.spec" |
 	awk -v cl="$SRC/changelog" \
 		'{ print } /^%changelog$/ { while ((getline line < cl) > 0) print line }' > "$SPEC"
 grep -qx "Version:        $V" "$SPEC" && grep -qx "Release:        $R%{?dist}" "$SPEC" ||
