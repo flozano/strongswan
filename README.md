@@ -1,9 +1,10 @@
 # strongSwan for EL9
 
 Newer [strongSwan](https://www.strongswan.org/) RPMs than EPEL 9 has, for EL9
-(RHEL, AlmaLinux, Rocky Linux), built from Fedora's own packaging, together
-with the [psk-radius plugin](https://github.com/flozano/strongswan-psk-radius)
-built against them. Both are in a signed dnf repository.
+(RHEL, AlmaLinux, Rocky Linux) on x86_64 and aarch64, built from Fedora's own
+packaging, together with the
+[psk-radius plugin](https://github.com/flozano/strongswan-psk-radius) built
+against them. Both are in a signed dnf repository.
 
 EPEL 9's strongswan (6.0.6-1.el9) has none of the security fixes released
 since: CVE-2026-47895, fixed in 6.0.7, and the eleven fixed in
@@ -69,16 +70,18 @@ source package. [`scripts/test.sh`](scripts/test.sh) runs the plugin's
 integration test with both packages: a client connects to the gateway with a
 pre-shared key that RADIUS returns.
 
-To build and test locally, in AlmaLinux 9 containers (podman or docker):
+To build and test locally, in AlmaLinux 9 containers (podman or docker), for
+the machine's architecture:
 
     scripts/build-el9.sh      # -> out/*.rpm
     scripts/test.sh
 
-CI does the same on every push. A tag `v$STRONGSWAN_VERSION-$STRONGSWAN_RELEASE`
-(e.g. `v6.1.0-0.1`) also signs the RPMs, attaches them to a release, and
-publishes the RPMs of every release as the dnf repository on GitHub Pages:
-`el9/x86_64/` and `el9/SRPMS/`, each with signed `repomd.xml`, the public key
-and `strongswan.repo` ([`scripts/make-repo.sh`](scripts/make-repo.sh)).
+CI does the same on every push, on x86_64 and aarch64 runners. A tag
+`v$STRONGSWAN_VERSION-$STRONGSWAN_RELEASE` (e.g. `v6.1.0-0.1`) also signs the
+RPMs, attaches them to a release, and publishes the RPMs of every release as
+the dnf repository on GitHub Pages: `el9/x86_64/`, `el9/aarch64/` and
+`el9/SRPMS/`, each with a signed `repomd.xml`, plus the public key and
+`strongswan.repo` ([`scripts/make-repo.sh`](scripts/make-repo.sh)).
 
 ## License
 

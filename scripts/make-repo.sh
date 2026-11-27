@@ -27,7 +27,11 @@ BASEURL=${3%/}
 dnf -y -q install createrepo_c gnupg2 >/dev/null
 rpmkeys --import "$PUBKEY"
 
+# One directory per architecture, as $basearch in the .repo file: x86_64,
+# aarch64. noarch packages go into each of them.
+ARCHES=(x86_64 aarch64)
 mkdir -p "$OUT/el9/SRPMS"
+for arch in "${ARCHES[@]}"; do mkdir -p "$OUT/el9/$arch"; done
 n=0
 for rpm in "$IN"/*.rpm; do
 	out=$(rpmkeys --checksig "$rpm" 2>&1) || true
@@ -36,12 +40,14 @@ for rpm in "$IN"/*.rpm; do
 		continue
 	fi
 	case "$rpm" in
-	*.src.rpm) dir=SRPMS ;;
-	*.noarch.rpm) dir=x86_64 ;;
-	*) dir=$(rpm -qp --qf '%{ARCH}' "$rpm") ;;
+	*.src.rpm) dirs=(SRPMS) ;;
+	*.noarch.rpm) dirs=("${ARCHES[@]}") ;;
+	*) dirs=("$(rpm -qp --qf '%{ARCH}' "$rpm")") ;;
 	esac
-	mkdir -p "$OUT/el9/$dir"
-	cp "$rpm" "$OUT/el9/$dir/"
+	for dir in "${dirs[@]}"; do
+		[ -d "$OUT/el9/$dir" ] || { echo "unexpected architecture $dir: $(basename "$rpm")"; exit 1; }
+		cp "$rpm" "$OUT/el9/$dir/"
+	done
 	n=$((n + 1))
 done
 [ "$n" -gt 0 ] || { echo "no signed RPMs in $IN"; exit 1; }
